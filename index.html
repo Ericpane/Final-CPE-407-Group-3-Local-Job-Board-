@@ -1,0 +1,2896 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Local Job Board</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#195de6",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#111621",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "1rem",
+                        "lg": "1.5rem",
+                        "xl": "2rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .nav-blur {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .slide-over {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+        }
+        .slide-over.active {
+            transform: translateX(0);
+        }
+        .overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .jobs-view {
+            display: none;
+        }
+        .jobs-view.active {
+            display: block;
+        }
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: block;
+        }
+        /* CRITICAL: Input Border Bug Fix - Comprehensive Fix */
+        input, textarea {
+            outline: none;
+            border: none;
+            box-shadow: none;
+        }
+        /* Ensure we don't break intentional focus states */
+        input:focus, textarea:focus {
+            outline: none !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+        /* Specific fix for Chrome/Safari focus artifacts */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button,
+        input::-webkit-search-decoration,
+        input::-webkit-search-cancel-button,
+        input::-webkit-search-results-button,
+        input::-webkit-search-results-decoration {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        /* Fix for autofill backgrounds */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover, 
+        input:-webkit-autofill:focus, 
+        input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px white inset !important;
+            box-shadow: 0 0 0 30px white inset !important;
+            -webkit-text-fill-color: #0e121b !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+        .dark input:-webkit-autofill,
+        .dark input:-webkit-autofill:hover, 
+        .dark input:-webkit-autofill:focus, 
+        .dark input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px #1f2937 inset !important;
+            box-shadow: 0 0 0 30px #1f2937 inset !important;
+            -webkit-text-fill-color: #f8f9fc !important;
+        }
+        body {
+            min-height: max(884px, 100dvh);
+        }
+        /* Applied badge style */
+        .applied-badge {
+            background-color: #10b981;
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        /* Active filter style */
+        .filter-chip.active {
+            background-color: #195de6;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-[#0e121b] dark:text-[#f8f9fc] transition-colors duration-300 min-h-screen pb-40">
+    
+    <!-- ===== HOME SCREEN ===== -->
+    <div id="home-screen" class="screen active">
+        <!-- Top App Bar - CANONICAL REFERENCE: Admin Dashboard -->
+        <header class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 nav-blur border-b border-gray-200 dark:border-gray-800">
+            <div class="flex items-center justify-between px-4 h-16 max-w-md mx-auto">
+                <button id="home-hamburger-menu" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    <span class="material-symbols-outlined text-[#0e121b] dark:text-white">menu</span>
+                </button>
+                <h1 class="text-lg font-bold tracking-tight text-[#0e121b] dark:text-white">Local Job Board</h1>
+                <div class="w-10"></div>
+            </div>
+        </header>
+
+        <!-- Authentication Gate - ZERO-STATE COMPLIANCE -->
+        <div id="home-auth-gate" class="max-w-md mx-auto px-4 pt-8">
+            <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-6 shadow-sm">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-primary">person</span>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-[#0e121b] dark:text-white">Find Local Opportunities</h2>
+                        <p class="text-sm text-[#4e6797] dark:text-gray-400 mt-1">Sign in or create an account to get started</p>
+                    </div>
+                </div>
+                
+                <div id="auth-tabs" class="flex border-b border-gray-200 dark:border-gray-800 mb-6">
+                    <button id="tab-signin" class="flex-1 py-3 text-center font-medium text-primary border-b-2 border-primary">Sign In</button>
+                    <button id="tab-signup" class="flex-1 py-3 text-center font-medium text-[#4e6797] dark:text-gray-400">Sign Up</button>
+                </div>
+                
+                <!-- Sign In Form -->
+                <div id="signin-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Email Address</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">mail</span>
+                            </div>
+                            <input id="signin-email" type="email" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="you@example.com"/>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Password</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">lock</span>
+                            </div>
+                            <input id="signin-password" type="password" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="••••••••"/>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-2">
+                        <button id="signin-submit" class="w-full h-14 bg-primary text-white text-base font-bold leading-normal rounded-full shadow-lg shadow-primary/25 hover:bg-primary/90 active:scale-95 transition-all">
+                            Sign In
+                        </button>
+                        <p id="signin-error" class="text-xs text-red-500 text-center mt-3 hidden">Invalid email or password</p>
+                    </div>
+                </div>
+                
+                <!-- Sign Up Form -->
+                <div id="signup-form" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Full Name</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">person</span>
+                            </div>
+                            <input id="signup-name" type="text" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="John Doe"/>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Email Address</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">mail</span>
+                            </div>
+                            <input id="signup-email" type="email" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="you@example.com"/>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Password</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">lock</span>
+                            </div>
+                            <input id="signup-password" type="password" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="••••••••"/>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-2">
+                        <button id="signup-submit" class="w-full h-14 bg-primary text-white text-base font-bold leading-normal rounded-full shadow-lg shadow-primary/25 hover:bg-primary/90 active:scale-95 transition-all">
+                            Create Account
+                        </button>
+                        <p id="signup-error" class="text-xs text-red-500 text-center mt-3 hidden">Please fill in all fields</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Authenticated Content - Hidden until auth -->
+        <div id="home-authenticated" class="max-w-md mx-auto hidden">
+            <!-- Welcome Section -->
+            <div class="px-4 pt-6 pb-2">
+                <h2 id="home-welcome" class="text-2xl font-bold leading-tight mb-4 text-[#0e121b] dark:text-white">
+                    Welcome back
+                </h2>
+                <p class="text-base font-normal leading-normal text-[#4e6797] dark:text-gray-400 mt-2">
+                    Explore opportunities and manage your job search.
+                </p>
+            </div>
+
+            <!-- Saved Jobs Section - DYNAMIC READ-ONLY -->
+            <div class="px-4 pt-4">
+                <h3 class="text-lg font-bold text-[#0e121b] dark:text-white">
+                    Your Saved Jobs
+                </h3>
+            </div>
+
+            <div id="saved-jobs-container" class="flex flex-col gap-4 p-4">
+                <!-- Dynamically populated from localStorage -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                    <p class="text-gray-500 dark:text-gray-400">No saved jobs yet</p>
+                </div>
+            </div>
+
+            <!-- Applied Jobs Section - NEW -->
+            <div class="px-4 pt-6">
+                <h3 class="text-lg font-bold text-[#0e121b] dark:text-white">
+                    Your Applications
+                </h3>
+            </div>
+
+            <div id="applied-jobs-container" class="flex flex-col gap-4 p-4">
+                <!-- Dynamically populated from localStorage -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                    <p class="text-gray-500 dark:text-gray-400">No applications yet</p>
+                </div>
+            </div>
+
+            <!-- Article Cards - STATIC ILLUSTRATIVE CONTENT -->
+            <div class="px-4 pt-6">
+                <h3 class="text-lg font-bold text-[#0e121b] dark:text-white mb-4">
+                    Career Resources
+                </h3>
+            </div>
+
+            <div class="flex flex-col gap-4 p-4">
+                <!-- Card 1 -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow opacity-60">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex-1">
+                            <h4 class="text-base font-bold text-[#0e121b] dark:text-white">How to Write a Great CV</h4>
+                            <p class="text-sm text-[#4e6797] dark:text-gray-400 mt-1">Tips for creating an effective resume</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow opacity-60">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex-1">
+                            <h4 class="text-base font-bold text-[#0e121b] dark:text-white">Interview Preparation Guide</h4>
+                            <p class="text-sm text-[#4e6797] dark:text-gray-400 mt-1">Common questions and how to answer them</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow opacity-60">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex-1">
+                            <h4 class="text-base font-bold text-[#0e121b] dark:text-white">Salary Negotiation Tips</h4>
+                            <p class="text-sm text-[#4e6797] dark:text-gray-400 mt-1">How to discuss compensation effectively</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== JOBS SCREEN ===== -->
+    <div id="jobs-screen" class="screen">
+        <!-- Top App Bar - CANONICAL REFERENCE: Admin Dashboard -->
+        <header class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 nav-blur border-b border-gray-200 dark:border-gray-800">
+            <div class="flex items-center justify-between px-4 h-16 max-w-md mx-auto">
+                <button id="jobs-hamburger-menu" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    <span class="material-symbols-outlined text-[#0e121b] dark:text-white">menu</span>
+                </button>
+                <h1 id="jobs-page-title" class="text-lg font-bold tracking-tight text-[#0e121b] dark:text-white">Jobs</h1>
+                <div class="w-10"></div>
+            </div>
+        </header>
+
+        <!-- VIEW 1: JOB LISTING - ZERO-STATE COMPLIANCE -->
+        <main id="jobs-listing-view" class="jobs-view active max-w-md mx-auto">
+            <!-- Headline Section -->
+            <section class="px-4 pt-6 pb-2">
+                <h1 class="text-[32px] font-bold leading-tight tracking-[-0.015em] text-[#0e121b] dark:text-[#f8f9fc]">
+                    Browse available jobs near you
+                </h1>
+                <p class="text-base font-normal leading-normal text-[#4e6797] dark:text-gray-400 mt-2">
+                    Find your next opportunity in your local community.
+                </p>
+            </section>
+
+            <!-- Search Bar - INPUT BORDER BUG FIXED -->
+            <div class="px-4 py-3">
+                <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                    <div class="flex items-center justify-center px-4">
+                        <span class="material-symbols-outlined text-gray-500">search</span>
+                    </div>
+                    <input id="job-search" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="Search for job title or company..."/>
+                </div>
+            </div>
+
+            <!-- Filter Chips -->
+            <div class="flex gap-3 px-4 py-2 overflow-x-auto no-scrollbar">
+                <button class="filter-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-filter="all">
+                    <p class="text-sm font-medium text-[#0e121b] dark:text-white">All Jobs</p>
+                </button>
+                <button class="filter-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-filter="saved">
+                    <p class="text-sm font-medium text-[#0e121b] dark:text-white">Saved</p>
+                </button>
+                <button class="filter-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-filter="applied">
+                    <p class="text-sm font-medium text-[#0e121b] dark:text-white">Applied</p>
+                </button>
+                <button class="filter-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-filter="category">
+                    <p class="text-sm font-medium text-[#0e121b] dark:text-white">Category</p>
+                    <span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+                </button>
+                <button class="filter-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-filter="salary">
+                    <p class="text-sm font-medium text-[#0e121b] dark:text-white">Salary Range</p>
+                    <span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+                </button>
+            </div>
+
+            <!-- Job Cards List - DYNAMICALLY POPULATED FROM localStorage -->
+            <div id="jobs-list-container" class="flex flex-col gap-4 p-4">
+                <!-- Dynamically populated from localStorage -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                    <p class="text-gray-500 dark:text-gray-400">No jobs available yet. Be the first to post one!</p>
+                </div>
+            </div>
+
+            <!-- Post Job Button -->
+            <div class="px-4 py-6">
+                <button id="open-post-job" class="w-full flex items-center justify-center gap-2 h-14 bg-primary text-white text-base font-bold leading-normal rounded-full shadow-lg shadow-primary/25 hover:bg-primary/90 active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-lg">add</span>
+                    Post a Job
+                </button>
+            </div>
+        </main>
+
+        <!-- VIEW 2: JOB DETAILS -->
+        <main id="job-details-view" class="jobs-view max-w-md mx-auto">
+            <!-- Back Button -->
+            <div class="px-4 pt-4">
+                <button id="back-from-details" class="flex items-center gap-2 text-primary font-medium mb-2">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                    Back to Jobs
+                </button>
+            </div>
+
+            <!-- Job Headline & Meta -->
+            <div class="px-4 pt-2 pb-4">
+                <h2 id="detail-title" class="text-3xl font-bold leading-tight mb-2 text-[#0e121b] dark:text-white">Job Title</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="detail-location" class="text-sm font-medium text-[#4e6797] dark:text-gray-400">Location •</span>
+                    <span id="detail-salary" class="text-sm font-bold text-primary">₦0 - ₦0 /yr</span>
+                </div>
+            </div>
+
+            <!-- Hero Image -->
+            <div class="px-4 mb-6">
+                <div class="w-full aspect-[16/9] bg-gray-200 dark:bg-gray-800 rounded-xl shadow-sm"></div>
+            </div>
+
+            <!-- Content Cards -->
+            <div class="px-4 space-y-4">
+                <!-- Description Card -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-5 shadow-sm">
+                    <h3 class="text-lg font-bold mb-3 flex items-center gap-2 text-[#0e121b] dark:text-white">
+                        <span class="material-symbols-outlined text-primary text-xl">info</span>
+                        Job Description
+                    </h3>
+                    <p id="detail-description" class="text-gray-600 dark:text-gray-300 leading-relaxed text-base">
+                        Job description will appear here.
+                    </p>
+                </div>
+
+                <!-- Requirements Card -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-5 shadow-sm">
+                    <h3 class="text-lg font-bold mb-3 flex items-center gap-2 text-[#0e121b] dark:text-white">
+                        <span class="material-symbols-outlined text-primary text-xl">checklist</span>
+                        Requirements
+                    </h3>
+                    <ul id="detail-requirements" class="space-y-3">
+                        <li class="flex items-start gap-3">
+                            <span class="material-symbols-outlined text-green-500 text-sm mt-1">check_circle</span>
+                            <span class="text-gray-600 dark:text-gray-300 text-base">Requirements will appear here.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Application Actions -->
+            <div class="fixed bottom-20 left-0 right-0 z-40 bg-background-light/95 dark:bg-background-dark/95 nav-blur px-4 py-4 border-t border-gray-200 dark:border-gray-800">
+                <button id="apply-job" class="w-full bg-primary text-white py-4 rounded-full font-bold text-base shadow-lg shadow-primary/25 active:scale-95 transition-transform">
+                    Apply for Job
+                </button>
+                <button id="save-job-detail" class="w-full bg-transparent border-2 border-primary/20 text-primary py-4 rounded-full font-bold text-base hover:bg-primary/5 active:scale-95 transition-all mt-3">
+                    Save Job
+                </button>
+            </div>
+        </main>
+
+        <!-- VIEW 3: POST JOB - WITH COMPANY ID AND EMAIL FIELDS -->
+        <main id="post-job-view" class="jobs-view max-w-md mx-auto">
+            <!-- Back Button -->
+            <div class="px-4 pt-4">
+                <button id="back-from-post" class="flex items-center gap-2 text-primary font-medium mb-2">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                    Back to Jobs
+                </button>
+            </div>
+
+            <!-- Form Section -->
+            <div class="px-4 pt-2 pb-24">
+                <h2 class="text-2xl font-bold leading-tight mb-6 text-[#0e121b] dark:text-white">Create Job Listing</h2>
+                
+                <!-- Job Title -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Job Title *</label>
+                    <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                        <div class="flex items-center justify-center px-4">
+                            <span class="material-symbols-outlined text-gray-500">work</span>
+                        </div>
+                        <input id="post-job-title" type="text" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="e.g., Senior Software Engineer"/>
+                    </div>
+                </div>
+
+                <!-- Company Name -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Company Name *</label>
+                    <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                        <div class="flex items-center justify-center px-4">
+                            <span class="material-symbols-outlined text-gray-500">apartment</span>
+                        </div>
+                        <input id="post-company" type="text" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="Your company name"/>
+                    </div>
+                </div>
+
+                <!-- Location -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Location *</label>
+                    <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                        <div class="flex items-center justify-center px-4">
+                            <span class="material-symbols-outlined text-gray-500">location_on</span>
+                        </div>
+                        <input id="post-location" type="text" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="City, State"/>
+                    </div>
+                </div>
+
+                <!-- Company ID (NEW FIELD) -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Company ID *</label>
+                    <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                        <div class="flex items-center justify-center px-4">
+                            <span class="material-symbols-outlined text-gray-500">badge</span>
+                        </div>
+                        <input id="post-company-id" type="text" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="Your company's unique ID"/>
+                    </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Get this from your Admin Dashboard</p>
+                </div>
+
+                <!-- Company Email (NEW FIELD) -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Company Email *</label>
+                    <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                        <div class="flex items-center justify-center px-4">
+                            <span class="material-symbols-outlined text-gray-500">mail</span>
+                        </div>
+                        <input id="post-company-email" type="email" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="contact@company.com"/>
+                    </div>
+                </div>
+
+                <!-- Category -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Category *</label>
+                    <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+                        <button class="category-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-category="Technology">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">Technology</p>
+                        </button>
+                        <button class="category-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-category="Retail">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">Retail</p>
+                        </button>
+                        <button class="category-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-category="Hospitality">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">Hospitality</p>
+                        </button>
+                        <button class="category-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-category="Healthcare">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">Healthcare</p>
+                        </button>
+                        <button class="category-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-category="Education">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">Education</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Salary Range - NIGERIAN NAIRA (₦) COMPLIANCE -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Salary Range * (₦)</label>
+                    <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+                        <button class="salary-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-salary="₦50k - ₦70k">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">₦50k - ₦70k</p>
+                        </button>
+                        <button class="salary-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-salary="₦70k - ₦90k">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">₦70k - ₦90k</p>
+                        </button>
+                        <button class="salary-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-salary="₦90k - ₦110k">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">₦90k - ₦110k</p>
+                        </button>
+                        <button class="salary-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-salary="₦110k+">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">₦110k+</p>
+                        </button>
+                        <button class="salary-chip flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700" data-salary="custom">
+                            <p class="text-sm font-medium text-[#0e121b] dark:text-white">Custom</p>
+                        </button>
+                    </div>
+                    <!-- Custom Salary Input -->
+                    <div id="custom-salary-input" class="mt-3 hidden">
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">currency_exchange</span>
+                            </div>
+                            <input id="post-salary-custom" type="text" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="e.g., ₦150,000 - ₦250,000"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Job Description -->
+                <div class="mb-8">
+                    <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Job Description *</label>
+                    <div class="w-full bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                        <textarea id="post-description" class="w-full h-48 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none p-4 text-base font-normal resize-none" placeholder="Describe the responsibilities, requirements, and benefits of this position..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col gap-3">
+                    <button id="submit-job-post" class="w-full h-14 bg-primary text-white text-base font-bold leading-normal rounded-full shadow-lg shadow-primary/25 hover:bg-primary/90 active:scale-95 transition-all">
+                        Post Job
+                    </button>
+                    <div class="flex gap-3">
+                        <button id="save-draft" class="flex-1 h-12 bg-transparent border-2 border-primary/20 text-primary text-base font-bold leading-normal rounded-full hover:bg-primary/5 active:scale-95 transition-all">
+                            Save Draft
+                        </button>
+                        <button id="cancel-post" class="flex-1 h-12 bg-gray-100 dark:bg-gray-800 text-[#0e121b] dark:text-white text-base font-bold leading-normal rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== ADMIN DASHBOARD ===== -->
+    <div id="admin-screen" class="screen">
+        <!-- Top App Bar - CANONICAL REFERENCE -->
+        <header class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 nav-blur border-b border-gray-200 dark:border-gray-800">
+            <div class="flex items-center justify-between px-4 h-16 max-w-md mx-auto">
+                <button id="admin-hamburger-menu" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    <span class="material-symbols-outlined text-[#0e121b] dark:text-white">menu</span>
+                </button>
+                <h1 class="text-lg font-bold tracking-tight text-[#0e121b] dark:text-white">Admin Dashboard</h1>
+                <div class="w-10"></div>
+            </div>
+        </header>
+
+        <!-- Admin Credential Gate - DUAL-KEY AUTHENTICATION -->
+        <div id="admin-gate" class="max-w-md mx-auto px-4 pt-8">
+            <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-6 shadow-sm mb-6">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-primary">admin_panel_settings</span>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-[#0e121b] dark:text-white">Company Admin Access</h2>
+                        <p class="text-sm text-[#4e6797] dark:text-gray-400 mt-1">Enter your company-specific credentials</p>
+                    </div>
+                </div>
+                
+                <div id="admin-auth-tabs" class="flex border-b border-gray-200 dark:border-gray-800 mb-6">
+                    <button id="admin-tab-signin" class="flex-1 py-3 text-center font-medium text-primary border-b-2 border-primary">Sign In</button>
+                    <button id="admin-tab-signup" class="flex-1 py-3 text-center font-medium text-[#4e6797] dark:text-gray-400">Sign Up</button>
+                </div>
+                
+                <!-- Admin Sign In Form -->
+                <div id="admin-signin-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Company Email</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">mail</span>
+                            </div>
+                            <input id="admin-signin-email" type="email" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="admin@company.com"/>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Company ID</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">badge</span>
+                            </div>
+                            <input id="admin-signin-companyid" type="text" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="Your Company ID"/>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Password</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">lock</span>
+                            </div>
+                            <input id="admin-signin-password" type="password" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="••••••••"/>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-4">
+                        <button id="admin-signin-submit" class="w-full h-14 bg-primary text-white text-base font-bold leading-normal rounded-full shadow-lg shadow-primary/25 hover:bg-primary/90 active:scale-95 transition-all">
+                            Access Admin Dashboard
+                        </button>
+                        <p id="admin-signin-error" class="text-xs text-red-500 text-center mt-3 hidden">Invalid credentials</p>
+                    </div>
+                </div>
+                
+                <!-- Admin Sign Up Form -->
+                <div id="admin-signup-form" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Company Name *</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">apartment</span>
+                            </div>
+                            <input id="admin-signup-company" type="text" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="Your Company Name"/>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Admin Email *</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">person</span>
+                            </div>
+                            <input id="admin-signup-email" type="email" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="admin@company.com"/>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-[#0e121b] dark:text-white mb-2">Password *</label>
+                        <div class="flex w-full h-14 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                            <div class="flex items-center justify-center px-4">
+                                <span class="material-symbols-outlined text-gray-500">lock</span>
+                            </div>
+                            <input id="admin-signup-password" type="password" class="flex-1 bg-transparent text-[#0e121b] dark:text-white placeholder:text-gray-400 focus:outline-none px-2 text-base font-normal" placeholder="••••••••"/>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-4">
+                        <button id="admin-signup-submit" class="w-full h-14 bg-primary text-white text-base font-bold leading-normal rounded-full shadow-lg shadow-primary/25 hover:bg-primary/90 active:scale-95 transition-all">
+                            Create Company Account
+                        </button>
+                        <p id="admin-signup-error" class="text-xs text-red-500 text-center mt-3 hidden">Please fill in all fields</p>
+                        <p class="text-xs text-[#4e6797] dark:text-gray-400 text-center mt-3">
+                            Your Company ID will be generated automatically and displayed after sign-up.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content - SCOPE-COMPLIANT -->
+        <main id="admin-content" class="max-w-md mx-auto hidden">
+            <!-- Stats Overview -->
+            <div class="px-4 pt-6 pb-2">
+                <h2 class="text-2xl font-bold leading-tight mb-4 text-[#0e121b] dark:text-white">Overview</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-[#4e6797] dark:text-gray-400">Pending Jobs</p>
+                                <p id="admin-pending-jobs" class="text-2xl font-bold text-[#0e121b] dark:text-white mt-1">0</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-primary">pending_actions</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-[#4e6797] dark:text-gray-400">Total Users</p>
+                                <p id="admin-total-users" class="text-2xl font-bold text-[#0e121b] dark:text-white mt-1">1</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-green-500">group</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Job Approvals Section -->
+            <div class="px-4 pt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-[#0e121b] dark:text-white">Job Approvals</h3>
+                    <span id="admin-pending-count" class="text-xs font-medium text-primary bg-primary/10 px-3 py-1 rounded-full">0 pending</span>
+                </div>
+            </div>
+
+            <div id="admin-pending-jobs-container" class="flex flex-col gap-4 p-4">
+                <!-- Dynamically populated with company-scoped pending jobs -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                    <p class="text-gray-500 dark:text-gray-400">No pending jobs for approval</p>
+                </div>
+            </div>
+
+            <!-- Application Approvals Section - NEW -->
+            <div class="px-4 pt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-[#0e121b] dark:text-white">Application Approvals</h3>
+                    <span id="admin-pending-apps-count" class="text-xs font-medium text-purple-500 bg-purple-500/10 px-3 py-1 rounded-full">0 pending</span>
+                </div>
+            </div>
+
+            <div id="admin-pending-apps-container" class="flex flex-col gap-4 p-4">
+                <!-- Dynamically populated with company-scoped pending applications -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                    <p class="text-gray-500 dark:text-gray-400">No pending applications for approval</p>
+                </div>
+            </div>
+
+            <!-- User Management Section -->
+            <div class="px-4 pt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-[#0e121b] dark:text-white">User Management</h3>
+                    <button id="admin-add-user-btn" class="flex items-center justify-center gap-2 h-10 bg-primary text-white text-sm font-bold px-4 rounded-full shadow-sm hover:bg-primary/90 active:scale-95 transition-all">
+                        <span class="material-symbols-outlined text-lg">add</span>
+                        Add User
+                    </button>
+                </div>
+            </div>
+
+            <div id="admin-users-container" class="flex flex-col gap-4 p-4">
+                <!-- Dynamically populated with company-scoped users -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                    <p class="text-gray-500 dark:text-gray-400">No additional users yet</p>
+                </div>
+            </div>
+
+            <!-- Reports & Analytics -->
+            <div class="px-4 pt-6">
+                <h3 class="text-lg font-bold mb-4 text-[#0e121b] dark:text-white">Reports & Analytics</h3>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 p-4">
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-purple-500">trending_up</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-[#4e6797] dark:text-gray-400">Total Jobs</p>
+                            <p id="admin-total-jobs" class="text-lg font-bold text-[#0e121b] dark:text-white">0</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-orange-500">show_chart</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-[#4e6797] dark:text-gray-400">Growth Rate</p>
+                            <p id="admin-growth-rate" class="text-lg font-bold text-[#0e121b] dark:text-white">0%</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== UNIFIED BOTTOM NAVIGATION ===== -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-gray-900/90 nav-blur border-t border-gray-200 dark:border-gray-800 h-20 flex items-center justify-around px-4">
+        <button id="nav-home" class="nav-button flex flex-col items-center justify-center gap-1 text-primary">
+            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1">home</span>
+            <span class="text-[10px] font-bold">Home</span>
+        </button>
+        <button id="nav-jobs" class="nav-button flex flex-col items-center justify-center gap-1 text-gray-400">
+            <span class="material-symbols-outlined">work</span>
+            <span class="text-[10px] font-medium">Jobs</span>
+        </button>
+        <button id="nav-admin" class="nav-button flex flex-col items-center justify-center gap-1 text-gray-400">
+            <span class="material-symbols-outlined">admin_panel_settings</span>
+            <span class="text-[10px] font-medium">Admin</span>
+        </button>
+    </nav>
+
+    <!-- ===== SLIDE-OVER MENU (Single instance for all screens) ===== -->
+    <div id="slide-overlay" class="overlay fixed inset-0 z-50 bg-black/50"></div>
+    <div id="slide-panel" class="slide-over fixed top-0 left-0 z-50 w-64 h-full bg-white dark:bg-gray-900 shadow-xl">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-800">
+            <div class="flex items-center justify-between mb-4">
+                <button id="slide-close-menu" class="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                    <span class="material-symbols-outlined text-[#0e121b] dark:text-white">close</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <span id="slide-user-icon" class="material-symbols-outlined text-primary">person</span>
+                </div>
+                <div>
+                    <p id="slide-user-name" class="text-sm font-bold text-[#0e121b] dark:text-white">User Account</p>
+                    <p id="slide-user-email" class="text-xs text-gray-500 dark:text-gray-400">Sign in to view details</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-2">
+            <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                <span class="material-symbols-outlined text-gray-600 dark:text-gray-400">person</span>
+                <span class="text-base font-normal text-[#0e121b] dark:text-white">Profile Settings</span>
+            </a>
+            <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                <span class="material-symbols-outlined text-gray-600 dark:text-gray-400">analytics</span>
+                <span class="text-base font-normal text-[#0e121b] dark:text-white">Advanced Analytics</span>
+            </a>
+            <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                <span class="material-symbols-outlined text-gray-600 dark:text-gray-400">settings</span>
+                <span class="text-base font-normal text-[#0e121b] dark:text-white">System Settings</span>
+            </a>
+            <div class="px-4 py-3 mt-2 border-t border-gray-200 dark:border-gray-800">
+                <a href="#" class="flex items-center gap-3 py-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                    <span class="material-symbols-outlined text-gray-600 dark:text-gray-400">help</span>
+                    <span class="text-base font-normal text-[#0e121b] dark:text-white">Help & Support</span>
+                </a>
+                <button id="slide-logout-btn" class="w-full flex items-center gap-3 py-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                    <span class="material-symbols-outlined text-gray-600 dark:text-gray-400">logout</span>
+                    <span class="text-base font-normal text-red-500">Log Out</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST NOTIFICATION ===== -->
+    <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-gray-800 text-white px-6 py-3 rounded-xl shadow-lg transition-all duration-300 opacity-0 -translate-y-10">
+        <div class="flex items-center gap-2">
+            <span id="toast-icon" class="material-symbols-outlined">check_circle</span>
+            <span id="toast-message">Notification</span>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATA LAYER: localStorage SCHEMA & UTILITIES =====
+        const DataStore = {
+            // User (Job Seeker)
+            saveUser: function(email, userData) {
+                localStorage.setItem(`user_${email}`, JSON.stringify(userData));
+                this.updateCurrentUser(email);
+            },
+            
+            getUser: function(email) {
+                const data = localStorage.getItem(`user_${email}`);
+                return data ? JSON.parse(data) : null;
+            },
+            
+            // Company
+            saveCompany: function(companyId, companyData) {
+                localStorage.setItem(`company_${companyId}`, JSON.stringify(companyData));
+                this.updateCurrentCompany(companyId);
+            },
+            
+            getCompany: function(companyId) {
+                const data = localStorage.getItem(`company_${companyId}`);
+                return data ? JSON.parse(data) : null;
+            },
+            
+            // Company Users
+            addCompanyUser: function(companyId, userEmail) {
+                const key = `users_${companyId}`;
+                const users = JSON.parse(localStorage.getItem(key)) || [];
+                if (!users.includes(userEmail)) {
+                    users.push(userEmail);
+                    localStorage.setItem(key, JSON.stringify(users));
+                }
+            },
+            
+            getCompanyUsers: function(companyId) {
+                const key = `users_${companyId}`;
+                return JSON.parse(localStorage.getItem(key)) || [];
+            },
+            
+            // Job Posting - FIXED: Proper job storage
+            saveJob: function(jobId, jobData) {
+                localStorage.setItem(`job_${jobId}`, JSON.stringify(jobData));
+                
+                // Add to company's jobs
+                const companyKey = `company_jobs_${jobData.companyId}`;
+                const companyJobs = JSON.parse(localStorage.getItem(companyKey)) || [];
+                if (!companyJobs.includes(jobId)) {
+                    companyJobs.push(jobId);
+                    localStorage.setItem(companyKey, JSON.stringify(companyJobs));
+                }
+                
+                // Add to pending jobs list
+                const pendingKey = `pending_jobs_${jobData.companyId}`;
+                const pendingJobs = JSON.parse(localStorage.getItem(pendingKey)) || [];
+                if (!pendingJobs.includes(jobId)) {
+                    pendingJobs.push(jobId);
+                    localStorage.setItem(pendingKey, JSON.stringify(pendingJobs));
+                }
+                
+                // Update analytics log
+                this.updateAnalyticsLog(jobData.companyId, 'jobPosted');
+            },
+            
+            getJob: function(jobId) {
+                const data = localStorage.getItem(`job_${jobId}`);
+                return data ? JSON.parse(data) : null;
+            },
+            
+            getAllJobs: function() {
+                const jobs = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key.startsWith('job_')) {
+                        const jobData = JSON.parse(localStorage.getItem(key));
+                        if (jobData && jobData.status !== 'rejected') {
+                            jobs.push(jobData);
+                        }
+                    }
+                }
+                return jobs;
+            },
+            
+            getCompanyJobs: function(companyId) {
+                const companyKey = `company_jobs_${companyId}`;
+                const jobIds = JSON.parse(localStorage.getItem(companyKey)) || [];
+                return jobIds.map(jobId => this.getJob(jobId)).filter(job => job);
+            },
+            
+            updateJobStatus: function(jobId, status) {
+                const job = this.getJob(jobId);
+                if (job) {
+                    job.status = status;
+                    localStorage.setItem(`job_${jobId}`, JSON.stringify(job));
+                    
+                    // Remove from pending if approved/rejected
+                    if (status !== 'pending') {
+                        const pendingKey = `pending_jobs_${job.companyId}`;
+                        let pendingJobs = JSON.parse(localStorage.getItem(pendingKey)) || [];
+                        pendingJobs = pendingJobs.filter(id => id !== jobId);
+                        localStorage.setItem(pendingKey, JSON.stringify(pendingJobs));
+                    }
+                }
+            },
+            
+            // Saved Jobs
+            saveJobForUser: function(userEmail, jobId) {
+                const key = `saved_jobs_${userEmail}`;
+                const savedJobs = JSON.parse(localStorage.getItem(key)) || [];
+                if (!savedJobs.includes(jobId)) {
+                    savedJobs.push(jobId);
+                    localStorage.setItem(key, JSON.stringify(savedJobs));
+                    return true;
+                }
+                return false;
+            },
+            
+            removeSavedJob: function(userEmail, jobId) {
+                const key = `saved_jobs_${userEmail}`;
+                const savedJobs = JSON.parse(localStorage.getItem(key)) || [];
+                const index = savedJobs.indexOf(jobId);
+                if (index > -1) {
+                    savedJobs.splice(index, 1);
+                    localStorage.setItem(key, JSON.stringify(savedJobs));
+                    return true;
+                }
+                return false;
+            },
+            
+            getUserSavedJobs: function(userEmail) {
+                const key = `saved_jobs_${userEmail}`;
+                const jobIds = JSON.parse(localStorage.getItem(key)) || [];
+                return jobIds.map(jobId => this.getJob(jobId)).filter(job => job);
+            },
+            
+            // Applications - FIXED: Get user applications
+            getUserApplications: function(userEmail) {
+                const appsKey = 'applications';
+                const applications = JSON.parse(localStorage.getItem(appsKey)) || [];
+                return applications.filter(app => app.applicantEmail === userEmail);
+            },
+            
+            // Applications
+            createApplication: function(applicationData) {
+                const appsKey = 'applications';
+                const applications = JSON.parse(localStorage.getItem(appsKey)) || [];
+                const applicationId = 'app_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                applicationData.applicationId = applicationId;
+                applicationData.appliedAt = new Date().toISOString();
+                applicationData.status = 'pending';
+                applications.push(applicationData);
+                localStorage.setItem(appsKey, JSON.stringify(applications));
+                
+                // Update analytics log
+                this.updateAnalyticsLog(applicationData.companyId, 'applicationReceived');
+                
+                return applicationId;
+            },
+            
+            getCompanyApplications: function(companyId) {
+                const appsKey = 'applications';
+                const applications = JSON.parse(localStorage.getItem(appsKey)) || [];
+                return applications.filter(app => app.companyId === companyId);
+            },
+            
+            updateApplicationStatus: function(applicationId, status) {
+                const appsKey = 'applications';
+                const applications = JSON.parse(localStorage.getItem(appsKey)) || [];
+                const appIndex = applications.findIndex(app => app.applicationId === applicationId);
+                if (appIndex > -1) {
+                    applications[appIndex].status = status;
+                    localStorage.setItem(appsKey, JSON.stringify(applications));
+                    return true;
+                }
+                return false;
+            },
+            
+            // Check if user has applied to a job
+            hasUserApplied: function(userEmail, jobId) {
+                const appsKey = 'applications';
+                const applications = JSON.parse(localStorage.getItem(appsKey)) || [];
+                return applications.some(app => 
+                    app.applicantEmail === userEmail && 
+                    app.jobId === jobId &&
+                    app.status !== 'rejected'
+                );
+            },
+            
+            // Analytics
+            updateAnalyticsLog: function(companyId, eventType) {
+                const today = new Date().toISOString().split('T')[0];
+                const key = `analytics_log_${companyId}`;
+                let log = JSON.parse(localStorage.getItem(key)) || [];
+                
+                let todayEntry = log.find(entry => entry.date === today);
+                if (!todayEntry) {
+                    todayEntry = { date: today, totalJobs: 0, totalApplications: 0 };
+                    log.push(todayEntry);
+                }
+                
+                if (eventType === 'jobPosted') {
+                    todayEntry.totalJobs++;
+                } else if (eventType === 'applicationReceived') {
+                    todayEntry.totalApplications++;
+                }
+                
+                localStorage.setItem(key, JSON.stringify(log));
+            },
+            
+            getAnalyticsLog: function(companyId) {
+                const key = `analytics_log_${companyId}`;
+                return JSON.parse(localStorage.getItem(key)) || [];
+            },
+            
+            // Session Management
+            updateCurrentUser: function(email) {
+                localStorage.setItem('currentUser', email);
+            },
+            
+            getCurrentUser: function() {
+                const email = localStorage.getItem('currentUser');
+                return email ? this.getUser(email) : null;
+            },
+            
+            clearCurrentUser: function() {
+                localStorage.removeItem('currentUser');
+            },
+            
+            updateCurrentCompany: function(companyId) {
+                localStorage.setItem('currentCompany', companyId);
+            },
+            
+            getCurrentCompany: function() {
+                const companyId = localStorage.getItem('currentCompany');
+                return companyId ? this.getCompany(companyId) : null;
+            },
+            
+            clearCurrentCompany: function() {
+                localStorage.removeItem('currentCompany');
+            },
+            
+            // Initialize with sample data for testing (remove for production)
+            initializeSampleData: function() {
+                // Only initialize if localStorage is empty
+                if (localStorage.length === 0) {
+                    // Sample company
+                    const companyId = 'comp_' + Date.now();
+                    const companyData = {
+                        companyId: companyId,
+                        name: 'Sample Corporation',
+                        adminEmail: 'admin@sample.com',
+                        password: 'admin123'
+                    };
+                    this.saveCompany(companyId, companyData);
+                    
+                    // Sample user
+                    const userData = {
+                        email: 'user@example.com',
+                        password: 'password123',
+                        name: 'John Doe'
+                    };
+                    this.saveUser('user@example.com', userData);
+                    
+                    // Sample job
+                    const jobId = 'job_' + Date.now();
+                    const jobData = {
+                        jobId: jobId,
+                        companyId: companyId,
+                        title: 'Frontend Developer',
+                        companyName: 'Sample Corporation',
+                        location: 'Lagos, Nigeria',
+                        category: 'Technology',
+                        salary: '₦150,000 - ₦250,000',
+                        description: 'We are looking for a skilled Frontend Developer to join our team.',
+                        companyEmail: 'admin@sample.com',
+                        postedAt: new Date().toISOString(),
+                        status: 'approved'
+                    };
+                    this.saveJob(jobId, jobData);
+                }
+            }
+        };
+
+        // ===== UI UTILITIES =====
+        const UI = {
+            showToast: function(message, type = 'success') {
+                const toast = document.getElementById('toast');
+                const toastIcon = document.getElementById('toast-icon');
+                const toastMessage = document.getElementById('toast-message');
+                
+                // Set icon based on type
+                if (type === 'success') {
+                    toastIcon.textContent = 'check_circle';
+                    toastIcon.className = 'material-symbols-outlined text-green-400';
+                } else if (type === 'error') {
+                    toastIcon.textContent = 'error';
+                    toastIcon.className = 'material-symbols-outlined text-red-400';
+                } else {
+                    toastIcon.textContent = 'info';
+                    toastIcon.className = 'material-symbols-outlined text-blue-400';
+                }
+                
+                toastMessage.textContent = message;
+                toast.classList.remove('opacity-0', '-translate-y-10');
+                toast.classList.add('opacity-100', 'translate-y-0');
+                
+                setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', '-translate-y-10');
+                }, 3000);
+            },
+            
+            updateSlideOverUser: function() {
+                const currentUser = DataStore.getCurrentUser();
+                const currentCompany = DataStore.getCurrentCompany();
+                
+                const userIcon = document.getElementById('slide-user-icon');
+                const userName = document.getElementById('slide-user-name');
+                const userEmail = document.getElementById('slide-user-email');
+                const logoutBtn = document.getElementById('slide-logout-btn');
+                
+                if (currentCompany) {
+                    // ADMIN MODE
+                    userIcon.textContent = 'admin_panel_settings';
+                    userName.textContent = currentCompany.name || 'Company Admin';
+                    userEmail.textContent = currentCompany.adminEmail || 'Administrator';
+                    logoutBtn.innerHTML = '<span class="material-symbols-outlined text-gray-600 dark:text-gray-400">logout</span><span class="text-base font-normal text-red-500">Log Out Admin</span>';
+                } else if (currentUser) {
+                    // USER MODE
+                    userIcon.textContent = 'person';
+                    userName.textContent = currentUser.name || 'Job Seeker';
+                    userEmail.textContent = currentUser.email;
+                    logoutBtn.innerHTML = '<span class="material-symbols-outlined text-gray-600 dark:text-gray-400">logout</span><span class="text-base font-normal text-red-500">Log Out</span>';
+                } else {
+                    // DEFAULT (NO AUTH)
+                    userIcon.textContent = 'person';
+                    userName.textContent = 'User Account';
+                    userEmail.textContent = 'Sign in to view details';
+                    logoutBtn.innerHTML = '<span class="material-symbols-outlined text-gray-600 dark:text-gray-400">logout</span><span class="text-base font-normal text-red-500">Sign In</span>';
+                }
+            }
+        };
+
+        // ===== MAIN NAVIGATION =====
+        const Navigation = {
+            screens: {
+                home: document.getElementById('home-screen'),
+                jobs: document.getElementById('jobs-screen'),
+                admin: document.getElementById('admin-screen')
+            },
+            
+            navButtons: {
+                home: document.getElementById('nav-home'),
+                jobs: document.getElementById('nav-jobs'),
+                admin: document.getElementById('nav-admin')
+            },
+            
+            switchScreen: function(screenName) {
+                const currentUser = DataStore.getCurrentUser();
+                const currentCompany = DataStore.getCurrentCompany();
+                
+                // GATE: Jobs screen requires user authentication
+                if (screenName === 'jobs') {
+                    if (!currentUser && !currentCompany) {
+                        // If not authenticated at all, stay on home
+                        if (!this.screens.home.classList.contains('active')) {
+                            this.switchScreen('home');
+                        }
+                        // Show auth gate on home screen
+                        const homeAuthGate = document.getElementById('home-auth-gate');
+                        const homeAuthenticated = document.getElementById('home-authenticated');
+                        if (homeAuthGate) homeAuthGate.classList.remove('hidden');
+                        if (homeAuthenticated) homeAuthenticated.classList.add('hidden');
+                        
+                        UI.showToast('Please sign in to browse jobs', 'error');
+                        return;
+                    }
+                }
+                
+                // GATE: Admin screen requires admin authentication
+                if (screenName === 'admin') {
+                    if (!currentCompany) {
+                        // Show admin gate and hide content
+                        const adminGate = document.getElementById('admin-gate');
+                        const adminContent = document.getElementById('admin-content');
+                        if (adminGate) adminGate.classList.remove('hidden');
+                        if (adminContent) adminContent.classList.add('hidden');
+                        
+                        if (currentUser) {
+                            UI.showToast('Admin access requires company credentials', 'error');
+                        }
+                    }
+                }
+                
+                // Hide all screens
+                Object.values(this.screens).forEach(screen => {
+                    screen.classList.remove('active');
+                });
+                
+                // Show selected screen
+                this.screens[screenName].classList.add('active');
+                
+                // Reset Jobs screen to listing view if switching to it
+                if (screenName === 'jobs') {
+                    Jobs.showView('listing');
+                    
+                    // Hide/show Post Job button based on admin auth
+                    const postJobBtn = document.getElementById('open-post-job');
+                    if (postJobBtn) {
+                        if (currentCompany) {
+                            postJobBtn.style.display = 'flex';
+                            postJobBtn.onclick = () => Jobs.showView('post');
+                        } else {
+                            postJobBtn.style.display = 'none';
+                            postJobBtn.onclick = null;
+                        }
+                    }
+                }
+                
+                // Update nav button states
+                this.updateNavButtons(screenName);
+                
+                // Update UI based on authentication state
+                this.updateAuthUI();
+                
+                // Update slide over user info
+                UI.updateSlideOverUser();
+            },
+            
+            updateNavButtons: function(activeScreen) {
+                Object.entries(this.navButtons).forEach(([screen, btn]) => {
+                    const icon = btn.querySelector('.material-symbols-outlined');
+                    const label = btn.querySelector('span.text-\\[10px\\]');
+                    
+                    if (screen === activeScreen) {
+                        btn.classList.remove('text-gray-400');
+                        btn.classList.add('text-primary');
+                        icon.style.fontVariationSettings = "'FILL' 1";
+                        label.classList.remove('font-medium');
+                        label.classList.add('font-bold');
+                    } else {
+                        btn.classList.remove('text-primary');
+                        btn.classList.add('text-gray-400');
+                        icon.style.fontVariationSettings = "'FILL' 0";
+                        label.classList.remove('font-bold');
+                        label.classList.add('font-medium');
+                    }
+                });
+            },
+            
+            updateAuthUI: function() {
+                const currentUser = DataStore.getCurrentUser();
+                const currentCompany = DataStore.getCurrentCompany();
+                
+                // Home screen authentication state
+                const homeAuthGate = document.getElementById('home-auth-gate');
+                const homeAuthenticated = document.getElementById('home-authenticated');
+                const homeWelcome = document.getElementById('home-welcome');
+                const homeHamburgerMenu = document.getElementById('home-hamburger-menu');
+                
+                if (currentUser) {
+                    homeAuthGate.classList.add('hidden');
+                    homeAuthenticated.classList.remove('hidden');
+                    homeWelcome.textContent = `Welcome back, ${currentUser.name || 'User'}`;
+                    // Show hamburger menu only on home page when authenticated
+                    if (homeHamburgerMenu) {
+                        homeHamburgerMenu.classList.remove('hidden');
+                    }
+                    
+                    // Load saved and applied jobs for home screen
+                    Home.loadSavedJobs();
+                    Home.loadAppliedJobs();
+                } else {
+                    homeAuthGate.classList.remove('hidden');
+                    homeAuthenticated.classList.add('hidden');
+                    // Hide hamburger menu when not authenticated
+                    if (homeHamburgerMenu) {
+                        homeHamburgerMenu.classList.add('hidden');
+                    }
+                }
+                
+                // Admin screen authentication state
+                const adminGate = document.getElementById('admin-gate');
+                const adminContent = document.getElementById('admin-content');
+                
+                if (currentCompany) {
+                    adminGate.classList.add('hidden');
+                    adminContent.classList.remove('hidden');
+                    
+                    // Load admin data
+                    Admin.loadDashboardData();
+                } else {
+                    adminGate.classList.remove('hidden');
+                    adminContent.classList.add('hidden');
+                }
+                
+                // Update slide over user info
+                UI.updateSlideOverUser();
+
+                // Update hamburger menu visibility based on role
+                const jobsHamburger = document.getElementById('jobs-hamburger-menu');
+                const adminHamburger = document.getElementById('admin-hamburger-menu');
+
+                if (jobsHamburger) {
+                    if (currentUser && !currentCompany) {
+                        jobsHamburger.style.pointerEvents = 'auto';
+                        jobsHamburger.onclick = () => SlideOver.open();
+                    } else {
+                        jobsHamburger.style.pointerEvents = 'none';
+                        jobsHamburger.onclick = null;
+                    }
+                }
+
+                if (adminHamburger) {
+                    if (currentCompany) {
+                        adminHamburger.style.pointerEvents = 'auto';
+                        adminHamburger.onclick = () => SlideOver.open();
+                    } else {
+                        adminHamburger.style.pointerEvents = 'none';
+                        adminHamburger.onclick = null;
+                    }
+                }
+            }
+        };
+
+        // ===== HOME SCREEN FUNCTIONALITY =====
+        const Home = {
+            init: function() {
+                // Auth tabs
+                document.getElementById('tab-signin').addEventListener('click', () => this.switchAuthTab('signin'));
+                document.getElementById('tab-signup').addEventListener('click', () => this.switchAuthTab('signup'));
+                
+                // Auth forms
+                document.getElementById('signin-submit').addEventListener('click', () => this.signIn());
+                document.getElementById('signup-submit').addEventListener('click', () => this.signUp());
+                
+                // Allow Enter key submission
+                document.getElementById('signin-password').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.signIn();
+                });
+                
+                document.getElementById('signup-password').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.signUp();
+                });
+                
+                // Hamburger menu for home screen
+                document.getElementById('home-hamburger-menu').addEventListener('click', () => SlideOver.open());
+            },
+            
+            switchAuthTab: function(tab) {
+                const signinTab = document.getElementById('tab-signin');
+                const signupTab = document.getElementById('tab-signup');
+                const signinForm = document.getElementById('signin-form');
+                const signupForm = document.getElementById('signup-form');
+                
+                if (tab === 'signin') {
+                    signinTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+                    signinTab.classList.remove('text-[#4e6797]', 'dark:text-gray-400');
+                    signupTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+                    signupTab.classList.add('text-[#4e6797]', 'dark:text-gray-400');
+                    signinForm.classList.remove('hidden');
+                    signupForm.classList.add('hidden');
+                } else {
+                    signupTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+                    signupTab.classList.remove('text-[#4e6797]', 'dark:text-gray-400');
+                    signinTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+                    signinTab.classList.add('text-[#4e6797]', 'dark:text-gray-400');
+                    signupForm.classList.remove('hidden');
+                    signinForm.classList.add('hidden');
+                }
+            },
+            
+            signIn: function() {
+                const email = document.getElementById('signin-email').value.trim();
+                const password = document.getElementById('signin-password').value;
+                const errorElement = document.getElementById('signin-error');
+                
+                if (!email || !password) {
+                    errorElement.textContent = 'Please fill in all fields';
+                    errorElement.classList.remove('hidden');
+                    return;
+                }
+                
+                const user = DataStore.getUser(email);
+                
+                if (user && user.password === password) {
+                    DataStore.updateCurrentUser(email);
+                    Navigation.updateAuthUI();
+                    UI.showToast('Signed in successfully', 'success');
+                    errorElement.classList.add('hidden');
+                    
+                    // Clear form
+                    document.getElementById('signin-email').value = '';
+                    document.getElementById('signin-password').value = '';
+                    
+                    // Update hamburger menu visibility
+                    const homeHamburgerMenu = document.getElementById('home-hamburger-menu');
+                    if (homeHamburgerMenu) {
+                        homeHamburgerMenu.classList.remove('hidden');
+                    }
+                } else {
+                    errorElement.textContent = 'Invalid email or password';
+                    errorElement.classList.remove('hidden');
+                }
+            },
+            
+            signUp: function() {
+                const name = document.getElementById('signup-name').value.trim();
+                const email = document.getElementById('signup-email').value.trim();
+                const password = document.getElementById('signup-password').value;
+                const errorElement = document.getElementById('signup-error');
+                
+                if (!name || !email || !password) {
+                    errorElement.textContent = 'Please fill in all fields';
+                    errorElement.classList.remove('hidden');
+                    return;
+                }
+                
+                // Check if user already exists
+                if (DataStore.getUser(email)) {
+                    errorElement.textContent = 'User with this email already exists';
+                    errorElement.classList.remove('hidden');
+                    return;
+                }
+                
+                // Save user
+                const userData = {
+                    email: email,
+                    password: password,
+                    name: name
+                };
+                
+                DataStore.saveUser(email, userData);
+                UI.showToast('Account created successfully', 'success');
+                errorElement.classList.add('hidden');
+                
+                // Clear form
+                document.getElementById('signup-name').value = '';
+                document.getElementById('signup-email').value = '';
+                document.getElementById('signup-password').value = '';
+                
+                // Switch to sign in tab
+                this.switchAuthTab('signin');
+                document.getElementById('signin-email').value = email;
+            },
+            
+            loadSavedJobs: function() {
+                const currentUser = DataStore.getCurrentUser();
+                if (!currentUser) return;
+                
+                const savedJobs = DataStore.getUserSavedJobs(currentUser.email);
+                const container = document.getElementById('saved-jobs-container');
+                
+                container.innerHTML = '';
+                
+                if (savedJobs.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                            <p class="text-gray-500 dark:text-gray-400">No saved jobs yet</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                savedJobs.forEach(job => {
+                    const jobCard = document.createElement('div');
+                    jobCard.className = 'bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer saved-job-card';
+                    jobCard.dataset.jobId = job.jobId;
+                    
+                    jobCard.innerHTML = `
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex-1">
+                                <h4 class="text-base font-bold text-[#0e121b] dark:text-white">${job.title}</h4>
+                                <div class="flex items-center text-sm text-[#4e6797] dark:text-gray-400 mt-1">
+                                    <span class="material-symbols-outlined text-[18px] mr-1">location_on</span>
+                                    <span>${job.location}</span>
+                                </div>
+                                <div class="flex items-center justify-between mt-3">
+                                    <span class="text-primary font-bold text-sm bg-primary/10 px-3 py-1 rounded-full">${job.salary}</span>
+                                    <span class="text-xs text-gray-400 uppercase font-semibold">${job.category}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    jobCard.addEventListener('click', () => {
+                        Navigation.switchScreen('jobs');
+                        setTimeout(() => {
+                            Jobs.showView('details', job.jobId);
+                        }, 100);
+                    });
+                    
+                    container.appendChild(jobCard);
+                });
+            },
+            
+            loadAppliedJobs: function() {
+                const currentUser = DataStore.getCurrentUser();
+                if (!currentUser) return;
+                
+                const applications = DataStore.getUserApplications(currentUser.email);
+                const container = document.getElementById('applied-jobs-container');
+                
+                container.innerHTML = '';
+                
+                if (applications.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                            <p class="text-gray-500 dark:text-gray-400">No applications yet</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                applications.forEach(app => {
+                    const job = DataStore.getJob(app.jobId);
+                    if (!job) return;
+                    
+                    const jobCard = document.createElement('div');
+                    jobCard.className = 'bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer';
+                    jobCard.dataset.jobId = job.jobId;
+                    
+                    // Status badge color
+                    let statusColor = 'bg-yellow-500';
+                    let statusText = 'Pending';
+                    if (app.status === 'approved') {
+                        statusColor = 'bg-green-500';
+                        statusText = 'Approved';
+                    } else if (app.status === 'rejected') {
+                        statusColor = 'bg-red-500';
+                        statusText = 'Rejected';
+                    }
+                    
+                    jobCard.innerHTML = `
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex-1">
+                                <h4 class="text-base font-bold text-[#0e121b] dark:text-white">${job.title}</h4>
+                                <div class="flex items-center text-sm text-[#4e6797] dark:text-gray-400 mt-1">
+                                    <span class="material-symbols-outlined text-[18px] mr-1">location_on</span>
+                                    <span>${job.location}</span>
+                                </div>
+                                <div class="flex items-center justify-between mt-3">
+                                    <span class="text-primary font-bold text-sm bg-primary/10 px-3 py-1 rounded-full">${job.salary}</span>
+                                    <span class="text-xs ${statusColor} text-white px-2 py-1 rounded-full">${statusText}</span>
+                                </div>
+                                <div class="text-xs text-gray-500 mt-2">
+                                    Applied: ${new Date(app.appliedAt).toLocaleDateString()}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    jobCard.addEventListener('click', () => {
+                        Navigation.switchScreen('jobs');
+                        setTimeout(() => {
+                            Jobs.showView('details', job.jobId);
+                        }, 100);
+                    });
+                    
+                    container.appendChild(jobCard);
+                });
+            }
+        };
+
+        // ===== JOBS SCREEN FUNCTIONALITY =====
+        const Jobs = {
+            currentView: 'listing',
+            selectedCategory: null,
+            selectedSalary: null,
+            currentJobId: null,
+            currentFilter: 'all', // 'all', 'saved', 'applied'
+            
+            init: function() {
+                const currentCompany = DataStore.getCurrentCompany();
+                
+                // Post Job button - only show for admins
+                const postJobBtn = document.getElementById('open-post-job');
+                if (postJobBtn) {
+                    if (currentCompany) {
+                        postJobBtn.style.display = 'flex';
+                        postJobBtn.addEventListener('click', () => this.showView('post'));
+                    } else {
+                        postJobBtn.style.display = 'none';
+                    }
+                }
+                
+                // View switching
+                document.getElementById('back-from-details').addEventListener('click', () => this.showView('listing'));
+                document.getElementById('back-from-post').addEventListener('click', () => this.showView('listing'));
+                
+                // Job actions
+                document.getElementById('apply-job').addEventListener('click', () => this.applyForJob());
+                document.getElementById('save-job-detail').addEventListener('click', () => this.toggleSaveJob());
+                
+                // Post job form
+                document.getElementById('submit-job-post').addEventListener('click', () => this.submitJobPost());
+                document.getElementById('save-draft').addEventListener('click', () => this.saveDraft());
+                document.getElementById('cancel-post').addEventListener('click', () => this.showView('listing'));
+                
+                // Category chips
+                document.querySelectorAll('.category-chip').forEach(chip => {
+                    chip.addEventListener('click', (e) => {
+                        const category = chip.dataset.category;
+                        this.selectCategory(category);
+                    });
+                });
+                
+                // Salary chips
+                document.querySelectorAll('.salary-chip').forEach(chip => {
+                    chip.addEventListener('click', (e) => {
+                        const salary = chip.dataset.salary;
+                        this.selectSalary(salary);
+                    });
+                });
+                
+                // Custom salary input toggle
+                document.querySelectorAll('.salary-chip').forEach(chip => {
+                    chip.addEventListener('click', (e) => {
+                        if (chip.dataset.salary === 'custom') {
+                            document.getElementById('custom-salary-input').classList.remove('hidden');
+                        } else {
+                            document.getElementById('custom-salary-input').classList.add('hidden');
+                        }
+                    });
+                });
+                
+                // Search functionality
+                document.getElementById('job-search').addEventListener('input', (e) => {
+                    this.filterJobs();
+                });
+                
+                // Filter chips
+                document.querySelectorAll('.filter-chip[data-filter]').forEach(chip => {
+                    chip.addEventListener('click', (e) => {
+                        const filter = chip.dataset.filter;
+                        this.setFilter(filter);
+                    });
+                });
+                
+                // Hamburger menu for jobs screen
+                document.getElementById('jobs-hamburger-menu').addEventListener('click', () => SlideOver.open());
+                
+                // Load jobs on initialization
+                this.loadJobs();
+            },
+            
+            setFilter: function(filter) {
+                // Update active state on filter chips
+                document.querySelectorAll('.filter-chip').forEach(chip => {
+                    chip.classList.remove('active');
+                    if (chip.dataset.filter === filter) {
+                        chip.classList.add('active');
+                    }
+                });
+                
+                this.currentFilter = filter;
+                this.loadJobs();
+            },
+            
+            showView: function(viewName, jobId = null) {
+                const currentCompany = DataStore.getCurrentCompany();
+                
+                // GATE: Post view requires admin authentication
+                if (viewName === 'post' && !currentCompany) {
+                    UI.showToast('Company admin access required to post jobs', 'error');
+                    Navigation.switchScreen('admin');
+                    return;
+                }
+                
+                // Hide all views
+                document.querySelectorAll('.jobs-view').forEach(view => {
+                    view.classList.remove('active');
+                });
+                
+                // Show selected view
+                const viewId = viewName === 'details' ? 'job-details-view' : 
+                              viewName === 'post' ? 'post-job-view' : 'jobs-listing-view';
+                document.getElementById(viewId).classList.add('active');
+                
+                // Update page title
+                const pageTitle = document.getElementById('jobs-page-title');
+                if (viewName === 'listing') pageTitle.textContent = 'Jobs';
+                else if (viewName === 'details') pageTitle.textContent = 'Job Details';
+                else if (viewName === 'post') pageTitle.textContent = 'Post a Job';
+                
+                this.currentView = viewName;
+                
+                // If showing details view, load job data
+                if (viewName === 'details' && jobId) {
+                    this.loadJobDetails(jobId);
+                    this.currentJobId = jobId;
+                }
+                
+                // If showing listing view, refresh job list
+                if (viewName === 'listing') {
+                    this.loadJobs();
+                }
+                
+                // If showing post view, clear form
+                if (viewName === 'post') {
+                    this.clearPostForm();
+                }
+            },
+            
+            loadJobs: function() {
+                const currentUser = DataStore.getCurrentUser();
+                const jobs = DataStore.getAllJobs();
+                const container = document.getElementById('jobs-list-container');
+                const searchTerm = document.getElementById('job-search').value.toLowerCase();
+                
+                container.innerHTML = '';
+                
+                // Filter jobs based on current filter
+                let filteredJobs = jobs.filter(job => job.status === 'approved');
+                
+                if (this.currentFilter === 'saved' && currentUser) {
+                    const savedJobIds = DataStore.getUserSavedJobs(currentUser.email).map(job => job.jobId);
+                    filteredJobs = filteredJobs.filter(job => savedJobIds.includes(job.jobId));
+                } else if (this.currentFilter === 'applied' && currentUser) {
+                    const appliedJobIds = DataStore.getUserApplications(currentUser.email).map(app => app.jobId);
+                    filteredJobs = filteredJobs.filter(job => appliedJobIds.includes(job.jobId));
+                }
+                
+                // Apply additional filters
+                filteredJobs = filteredJobs.filter(job => {
+                    const matchesSearch = searchTerm === '' || 
+                        job.title.toLowerCase().includes(searchTerm) || 
+                        job.companyName.toLowerCase().includes(searchTerm) ||
+                        job.location.toLowerCase().includes(searchTerm);
+                    
+                    const matchesCategory = !this.selectedCategory || job.category === this.selectedCategory;
+                    const matchesSalary = !this.selectedSalary || 
+                        (job.salary && job.salary.includes(this.selectedSalary.replace('₦', '').replace('k', '000')));
+                    
+                    return matchesSearch && matchesCategory && matchesSalary;
+                });
+                
+                if (filteredJobs.length === 0) {
+                    let message = 'No jobs available yet. Be the first to post one!';
+                    if (this.currentFilter === 'saved') message = 'No saved jobs found';
+                    if (this.currentFilter === 'applied') message = 'No applied jobs found';
+                    if (searchTerm !== '') message = 'No jobs match your search criteria';
+                    
+                    container.innerHTML = `
+                        <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                            <p class="text-gray-500 dark:text-gray-400">${message}</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                filteredJobs.forEach(job => {
+                    const jobCard = document.createElement('div');
+                    jobCard.className = 'job-card bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer';
+                    jobCard.dataset.jobId = job.jobId;
+                    
+                    // Check if job is saved by current user
+                    const currentUser = DataStore.getCurrentUser();
+                    let isSaved = false;
+                    let hasApplied = false;
+                    if (currentUser) {
+                        const savedJobs = DataStore.getUserSavedJobs(currentUser.email);
+                        isSaved = savedJobs.some(savedJob => savedJob.jobId === job.jobId);
+                        hasApplied = DataStore.hasUserApplied(currentUser.email, job.jobId);
+                    }
+                    
+                    // Applied badge
+                    const appliedBadge = hasApplied ? '<span class="applied-badge">Applied</span>' : '';
+                    
+                    jobCard.innerHTML = `
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-lg font-bold text-[#0e121b] dark:text-white">${job.title}</h3>
+                                    ${appliedBadge}
+                                </div>
+                                <div class="flex items-center text-sm text-[#4e6797] dark:text-gray-400 mt-1">
+                                    <span class="material-symbols-outlined text-[18px] mr-1">apartment</span>
+                                    <span class="mr-3">${job.companyName}</span>
+                                    <span class="material-symbols-outlined text-[18px] mr-1">location_on</span>
+                                    <span>${job.location}</span>
+                                </div>
+                                <div class="flex items-center justify-between mt-2">
+                                    <span class="text-primary font-bold text-sm bg-primary/10 px-3 py-1 rounded-full">${job.salary}</span>
+                                    <span class="text-xs text-gray-400 uppercase font-semibold">${job.category}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    jobCard.addEventListener('click', (e) => {
+                        this.showView('details', job.jobId);
+                    });
+                    
+                    container.appendChild(jobCard);
+                });
+            },
+            
+            filterJobs: function() {
+                this.loadJobs();
+            },
+            
+            selectCategory: function(category) {
+                // Toggle selection
+                if (this.selectedCategory === category) {
+                    this.selectedCategory = null;
+                } else {
+                    this.selectedCategory = category;
+                }
+                
+                // Update UI
+                document.querySelectorAll('.category-chip').forEach(chip => {
+                    if (chip.dataset.category === this.selectedCategory) {
+                        chip.classList.remove('bg-gray-100', 'dark:bg-gray-800', 'text-[#0e121b]', 'dark:text-white');
+                        chip.classList.add('bg-primary', 'text-white');
+                    } else {
+                        chip.classList.remove('bg-primary', 'text-white');
+                        chip.classList.add('bg-gray-100', 'dark:bg-gray-800', 'text-[#0e121b]', 'dark:text-white');
+                    }
+                });
+                
+                this.loadJobs();
+            },
+            
+            selectSalary: function(salary) {
+                // Toggle selection
+                if (this.selectedSalary === salary) {
+                    this.selectedSalary = null;
+                } else {
+                    this.selectedSalary = salary;
+                }
+                
+                // Update UI
+                document.querySelectorAll('.salary-chip').forEach(chip => {
+                    if (chip.dataset.salary === this.selectedSalary) {
+                        chip.classList.remove('bg-gray-100', 'dark:bg-gray-800', 'text-[#0e121b]', 'dark:text-white');
+                        chip.classList.add('bg-primary', 'text-white');
+                    } else {
+                        chip.classList.remove('bg-primary', 'text-white');
+                        chip.classList.add('bg-gray-100', 'dark:bg-gray-800', 'text-[#0e121b]', 'dark:text-white');
+                    }
+                });
+                
+                this.loadJobs();
+            },
+            
+            loadJobDetails: function(jobId) {
+                const job = DataStore.getJob(jobId);
+                if (!job) return;
+                
+                // Update UI elements
+                document.getElementById('detail-title').textContent = job.title;
+                document.getElementById('detail-location').textContent = job.location + ' •';
+                document.getElementById('detail-salary').textContent = job.salary || '₦0 - ₦0 /yr';
+                document.getElementById('detail-description').textContent = job.description;
+                
+                // Update requirements
+                const requirementsList = document.getElementById('detail-requirements');
+                requirementsList.innerHTML = `
+                    <li class="flex items-start gap-3">
+                        <span class="material-symbols-outlined text-green-500 text-sm mt-1">check_circle</span>
+                        <span class="text-gray-600 dark:text-gray-300 text-base">Experience in ${job.category} field</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="material-symbols-outlined text-green-500 text-sm mt-1">check_circle</span>
+                        <span class="text-gray-600 dark:text-gray-300 text-base">Based in ${job.location.split(',')[0] || job.location}</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="material-symbols-outlined text-green-500 text-sm mt-1">check_circle</span>
+                        <span class="text-gray-600 dark:text-gray-300 text-base">Salary expectation: ${job.salary || 'Negotiable'}</span>
+                    </li>
+                `;
+                
+                // Update save button state
+                const currentUser = DataStore.getCurrentUser();
+                const saveBtn = document.getElementById('save-job-detail');
+                const applyBtn = document.getElementById('apply-job');
+                
+                if (currentUser) {
+                    const savedJobs = DataStore.getUserSavedJobs(currentUser.email);
+                    const isSaved = savedJobs.some(savedJob => savedJob.jobId === jobId);
+                    const hasApplied = DataStore.hasUserApplied(currentUser.email, jobId);
+                    
+                    if (isSaved) {
+                        saveBtn.innerHTML = 'Remove from Saved';
+                    } else {
+                        saveBtn.innerHTML = 'Save Job';
+                    }
+                    
+                    if (hasApplied) {
+                        applyBtn.textContent = 'Applied ✓';
+                        applyBtn.disabled = true;
+                        applyBtn.classList.remove('bg-primary');
+                        applyBtn.classList.add('bg-green-500');
+                    } else {
+                        applyBtn.textContent = 'Apply for Job';
+                        applyBtn.disabled = false;
+                        applyBtn.classList.remove('bg-green-500');
+                        applyBtn.classList.add('bg-primary');
+                    }
+                }
+            },
+            
+            applyForJob: function() {
+                const currentUser = DataStore.getCurrentUser();
+                if (!currentUser) {
+                    UI.showToast('Please sign in to apply for jobs', 'error');
+                    Navigation.switchScreen('home');
+                    return;
+                }
+                
+                const job = DataStore.getJob(this.currentJobId);
+                if (!job) return;
+                
+                const applicationData = {
+                    jobId: job.jobId,
+                    companyId: job.companyId,
+                    applicantEmail: currentUser.email,
+                    applicantName: currentUser.name || 'Anonymous',
+                    jobTitle: job.title,
+                    companyName: job.companyName,
+                    appliedAt: new Date().toISOString()
+                };
+                
+                DataStore.createApplication(applicationData);
+                UI.showToast(`Application submitted for ${job.title}`, 'success');
+                
+                // Update button state
+                const applyBtn = document.getElementById('apply-job');
+                applyBtn.textContent = 'Applied ✓';
+                applyBtn.disabled = true;
+                applyBtn.classList.remove('bg-primary');
+                applyBtn.classList.add('bg-green-500');
+                
+                // Refresh home screen applied jobs
+                Home.loadAppliedJobs();
+                
+                // Refresh admin dashboard if admin is viewing it
+                if (DataStore.getCurrentCompany()) {
+                    Admin.loadDashboardData();
+                }
+            },
+            
+            toggleSaveJob: function(jobId = null, buttonElement = null) {
+                const currentUser = DataStore.getCurrentUser();
+                if (!currentUser) {
+                    UI.showToast('Please sign in to save jobs', 'error');
+                    Navigation.switchScreen('home');
+                    return;
+                }
+                
+                const targetJobId = jobId || this.currentJobId;
+                const job = DataStore.getJob(targetJobId);
+                if (!job) return;
+                
+                // Check if already saved
+                const savedJobs = DataStore.getUserSavedJobs(currentUser.email);
+                const isSaved = savedJobs.some(savedJob => savedJob.jobId === targetJobId);
+                
+                if (isSaved) {
+                    // Remove from saved
+                    DataStore.removeSavedJob(currentUser.email, targetJobId);
+                    UI.showToast('Job removed from saved', 'success');
+                    
+                    // Update UI
+                    const saveBtn = document.getElementById('save-job-detail');
+                    saveBtn.innerHTML = 'Save Job';
+                } else {
+                    // Add to saved
+                    DataStore.saveJobForUser(currentUser.email, targetJobId);
+                    UI.showToast('Job saved successfully', 'success');
+                    
+                    // Update UI
+                    const saveBtn = document.getElementById('save-job-detail');
+                    saveBtn.innerHTML = 'Remove from Saved';
+                }
+                
+                // Refresh home screen saved jobs
+                Home.loadSavedJobs();
+                
+                // Refresh jobs list if on saved filter
+                if (this.currentFilter === 'saved') {
+                    this.loadJobs();
+                }
+            },
+            
+            clearPostForm: function() {
+                document.getElementById('post-job-title').value = '';
+                document.getElementById('post-company').value = '';
+                document.getElementById('post-location').value = '';
+                document.getElementById('post-company-id').value = '';
+                document.getElementById('post-company-email').value = '';
+                document.getElementById('post-description').value = '';
+                document.getElementById('post-salary-custom').value = '';
+                
+                // Reset chips
+                this.selectedCategory = null;
+                this.selectedSalary = null;
+                document.querySelectorAll('.category-chip, .salary-chip').forEach(chip => {
+                    chip.classList.remove('bg-primary', 'text-white');
+                    chip.classList.add('bg-gray-100', 'dark:bg-gray-800', 'text-[#0e121b]', 'dark:text-white');
+                });
+                
+                document.getElementById('custom-salary-input').classList.add('hidden');
+            },
+            
+            submitJobPost: function() {
+                // Get form values
+                const title = document.getElementById('post-job-title').value.trim();
+                const company = document.getElementById('post-company').value.trim();
+                const location = document.getElementById('post-location').value.trim();
+                const companyId = document.getElementById('post-company-id').value.trim();
+                const companyEmail = document.getElementById('post-company-email').value.trim();
+                const description = document.getElementById('post-description').value.trim();
+                
+                // Get salary
+                let salary = '';
+                if (this.selectedSalary === 'custom') {
+                    salary = document.getElementById('post-salary-custom').value.trim();
+                    if (!salary.startsWith('₦')) {
+                        salary = '₦' + salary;
+                    }
+                } else if (this.selectedSalary) {
+                    salary = this.selectedSalary;
+                } else {
+                    salary = '₦0 - ₦0 /yr';
+                }
+                
+                // Validate required fields
+                if (!title || !company || !location || !companyId || !companyEmail || !description || !this.selectedCategory) {
+                    UI.showToast('Please fill in all required fields', 'error');
+                    return;
+                }
+                
+                // Validate company ID exists
+                const companyData = DataStore.getCompany(companyId);
+                if (!companyData) {
+                    UI.showToast('Invalid Company ID. Please check and try again.', 'error');
+                    return;
+                }
+                
+                // Create job object
+                const jobId = 'job_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                const jobData = {
+                    jobId: jobId,
+                    companyId: companyId,
+                    title: title,
+                    companyName: company,
+                    location: location,
+                    category: this.selectedCategory,
+                    salary: salary,
+                    description: description,
+                    companyEmail: companyEmail,
+                    postedAt: new Date().toISOString(),
+                    status: 'pending'
+                };
+                
+                // Save job
+                DataStore.saveJob(jobId, jobData);
+                UI.showToast('Job posted successfully! Awaiting admin approval.', 'success');
+                
+                // Clear form and switch to listing view
+                this.clearPostForm();
+                this.showView('listing');
+                
+                // If admin is logged in, refresh admin dashboard
+                if (DataStore.getCurrentCompany()) {
+                    Admin.loadDashboardData();
+                }
+            },
+            
+            saveDraft: function() {
+                UI.showToast('Draft saved locally', 'success');
+                this.showView('listing');
+            }
+        };
+
+        // ===== ADMIN DASHBOARD FUNCTIONALITY =====
+        const Admin = {
+            init: function() {
+                // Auth tabs
+                document.getElementById('admin-tab-signin').addEventListener('click', () => this.switchAuthTab('signin'));
+                document.getElementById('admin-tab-signup').addEventListener('click', () => this.switchAuthTab('signup'));
+                
+                // Auth forms
+                document.getElementById('admin-signin-submit').addEventListener('click', () => this.signIn());
+                document.getElementById('admin-signup-submit').addEventListener('click', () => this.signUp());
+                
+                // Add user button
+                document.getElementById('admin-add-user-btn').addEventListener('click', () => this.addUser());
+                
+                // Allow Enter key submission
+                document.getElementById('admin-signin-password').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.signIn();
+                });
+                
+                document.getElementById('admin-signup-password').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.signUp();
+                });
+                
+                // Hamburger menu for admin screen
+                document.getElementById('admin-hamburger-menu').addEventListener('click', () => SlideOver.open());
+            },
+            
+            switchAuthTab: function(tab) {
+                const signinTab = document.getElementById('admin-tab-signin');
+                const signupTab = document.getElementById('admin-tab-signup');
+                const signinForm = document.getElementById('admin-signin-form');
+                const signupForm = document.getElementById('admin-signup-form');
+                
+                if (tab === 'signin') {
+                    signinTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+                    signinTab.classList.remove('text-[#4e6797]', 'dark:text-gray-400');
+                    signupTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+                    signupTab.classList.add('text-[#4e6797]', 'dark:text-gray-400');
+                    signinForm.classList.remove('hidden');
+                    signupForm.classList.add('hidden');
+                } else {
+                    signupTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+                    signupTab.classList.remove('text-[#4e6797]', 'dark:text-gray-400');
+                    signinTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+                    signinTab.classList.add('text-[#4e6797]', 'dark:text-gray-400');
+                    signupForm.classList.remove('hidden');
+                    signinForm.classList.add('hidden');
+                }
+            },
+            
+            signIn: function() {
+                const email = document.getElementById('admin-signin-email').value.trim();
+                const companyId = document.getElementById('admin-signin-companyid').value.trim();
+                const password = document.getElementById('admin-signin-password').value;
+                const errorElement = document.getElementById('admin-signin-error');
+                
+                if (!email || !companyId || !password) {
+                    errorElement.textContent = 'Please fill in all fields';
+                    errorElement.classList.remove('hidden');
+                    return;
+                }
+                
+                const company = DataStore.getCompany(companyId);
+                
+                if (company && company.adminEmail === email && company.password === password) {
+                    DataStore.updateCurrentCompany(companyId);
+                    Navigation.updateAuthUI();
+                    UI.showToast('Admin access granted', 'success');
+                    errorElement.classList.add('hidden');
+                    
+                    // Clear form
+                    document.getElementById('admin-signin-email').value = '';
+                    document.getElementById('admin-signin-companyid').value = '';
+                    document.getElementById('admin-signin-password').value = '';
+                } else {
+                    errorElement.textContent = 'Invalid credentials';
+                    errorElement.classList.remove('hidden');
+                }
+            },
+            
+            signUp: function() {
+                const companyName = document.getElementById('admin-signup-company').value.trim();
+                const email = document.getElementById('admin-signup-email').value.trim();
+                const password = document.getElementById('admin-signup-password').value;
+                const errorElement = document.getElementById('admin-signup-error');
+                
+                if (!companyName || !email || !password) {
+                    errorElement.textContent = 'Please fill in all fields';
+                    errorElement.classList.remove('hidden');
+                    return;
+                }
+                
+                // Generate unique Company ID
+                const companyId = 'comp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                
+                // Save company
+                const companyData = {
+                    companyId: companyId,
+                    name: companyName,
+                    adminEmail: email,
+                    password: password
+                };
+                
+                DataStore.saveCompany(companyId, companyData);
+                
+                // Add admin as first user
+                DataStore.addCompanyUser(companyId, email);
+                
+                UI.showToast(`Company account created! Your Company ID: ${companyId}`, 'success');
+                errorElement.classList.add('hidden');
+                
+                // Show Company ID to user
+                alert(`Company account created successfully!\n\nYour Company ID: ${companyId}\n\nIMPORTANT: Save this Company ID. You'll need it to sign in and post jobs.`);
+                
+                // Clear form and switch to sign in
+                document.getElementById('admin-signup-company').value = '';
+                document.getElementById('admin-signup-email').value = '';
+                document.getElementById('admin-signup-password').value = '';
+                
+                this.switchAuthTab('signin');
+                document.getElementById('admin-signin-email').value = email;
+                document.getElementById('admin-signin-companyid').value = companyId;
+            },
+            
+            loadDashboardData: function() {
+                const currentCompany = DataStore.getCurrentCompany();
+                if (!currentCompany) return;
+                
+                // Load company jobs
+                const companyJobs = DataStore.getCompanyJobs(currentCompany.companyId);
+                
+                // Update stats
+                const approvedJobs = companyJobs.filter(job => job.status === 'approved');
+                document.getElementById('admin-total-jobs').textContent = approvedJobs.length;
+                
+                const pendingJobs = companyJobs.filter(job => job.status === 'pending');
+                document.getElementById('admin-pending-jobs').textContent = pendingJobs.length;
+                document.getElementById('admin-pending-count').textContent = `${pendingJobs.length} pending`;
+                
+                // Load company users
+                const companyUsers = DataStore.getCompanyUsers(currentCompany.companyId);
+                document.getElementById('admin-total-users').textContent = companyUsers.length + 1; // +1 for admin
+                
+                // Load pending jobs for approval
+                this.loadPendingJobs(pendingJobs);
+                
+                // Load pending applications for approval
+                this.loadPendingApplications(currentCompany.companyId);
+                
+                // Load company users list
+                this.loadCompanyUsers(companyUsers);
+                
+                // Calculate and display growth rate
+                this.calculateGrowthRate(currentCompany.companyId);
+            },
+            
+            loadPendingJobs: function(pendingJobs) {
+                const container = document.getElementById('admin-pending-jobs-container');
+                container.innerHTML = '';
+                
+                if (pendingJobs.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                            <p class="text-gray-500 dark:text-gray-400">No pending jobs for approval</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                pendingJobs.forEach(job => {
+                    const jobCard = document.createElement('div');
+                    jobCard.className = 'bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow';
+                    jobCard.innerHTML = `
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex-1">
+                                <h4 class="text-base font-bold text-[#0e121b] dark:text-white">${job.title}</h4>
+                                <p class="text-sm font-normal text-[#4e6797] dark:text-gray-400 mt-1">${job.companyName} • ${job.location}</p>
+                                <div class="flex items-center justify-between mt-3">
+                                    <span class="text-primary font-bold text-sm bg-primary/10 px-3 py-1 rounded-full">${job.salary || 'Not specified'}</span>
+                                    <span class="text-xs text-gray-400 uppercase font-semibold">${new Date(job.postedAt).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3 mt-4">
+                            <button class="approve-btn flex-1 h-10 bg-primary text-white text-sm font-bold rounded-full shadow-sm hover:bg-primary/90 active:scale-95 transition-all" data-job-id="${job.jobId}">
+                                Approve
+                            </button>
+                            <button class="reject-btn flex-1 h-10 bg-transparent border-2 border-red-200 text-red-500 text-sm font-bold rounded-full hover:bg-red-50 active:scale-95 transition-all" data-job-id="${job.jobId}">
+                                Reject
+                            </button>
+                        </div>
+                    `;
+                    
+                    // Add event listeners for approve/reject buttons
+                    const approveBtn = jobCard.querySelector('.approve-btn');
+                    const rejectBtn = jobCard.querySelector('.reject-btn');
+                    
+                    approveBtn.addEventListener('click', () => this.approveJob(job.jobId, jobCard));
+                    rejectBtn.addEventListener('click', () => this.rejectJob(job.jobId, jobCard));
+                    
+                    container.appendChild(jobCard);
+                });
+            },
+            
+            loadPendingApplications: function(companyId) {
+                const applications = DataStore.getCompanyApplications(companyId);
+                const pendingApplications = applications.filter(app => app.status === 'pending');
+                const container = document.getElementById('admin-pending-apps-container');
+                const countElement = document.getElementById('admin-pending-apps-count');
+                
+                container.innerHTML = '';
+                countElement.textContent = `${pendingApplications.length} pending`;
+                
+                if (pendingApplications.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm text-center">
+                            <p class="text-gray-500 dark:text-gray-400">No pending applications for approval</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                pendingApplications.forEach(app => {
+                    const job = DataStore.getJob(app.jobId);
+                    if (!job) return;
+                    
+                    const appCard = document.createElement('div');
+                    appCard.className = 'bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow';
+                    appCard.innerHTML = `
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex-1">
+                                <h4 class="text-base font-bold text-[#0e121b] dark:text-white">${app.jobTitle}</h4>
+                                <p class="text-sm font-normal text-[#4e6797] dark:text-gray-400 mt-1">Applicant: ${app.applicantName} (${app.applicantEmail})</p>
+                                <div class="flex items-center justify-between mt-3">
+                                    <span class="text-purple-500 font-bold text-sm bg-purple-500/10 px-3 py-1 rounded-full">Applied: ${new Date(app.appliedAt).toLocaleDateString()}</span>
+                                    <span class="text-xs text-gray-400 uppercase font-semibold">${job.location}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3 mt-4">
+                            <button class="approve-app-btn flex-1 h-10 bg-purple-500 text-white text-sm font-bold rounded-full shadow-sm hover:bg-purple-600 active:scale-95 transition-all" data-app-id="${app.applicationId}">
+                                Approve
+                            </button>
+                            <button class="reject-app-btn flex-1 h-10 bg-transparent border-2 border-red-200 text-red-500 text-sm font-bold rounded-full hover:bg-red-50 active:scale-95 transition-all" data-app-id="${app.applicationId}">
+                                Reject
+                            </button>
+                        </div>
+                    `;
+                    
+                    // Add event listeners for approve/reject buttons
+                    const approveBtn = appCard.querySelector('.approve-app-btn');
+                    const rejectBtn = appCard.querySelector('.reject-app-btn');
+                    
+                    approveBtn.addEventListener('click', () => this.approveApplication(app.applicationId, appCard));
+                    rejectBtn.addEventListener('click', () => this.rejectApplication(app.applicationId, appCard));
+                    
+                    container.appendChild(appCard);
+                });
+            },
+            
+            loadCompanyUsers: function(users) {
+                const container = document.getElementById('admin-users-container');
+                const currentCompany = DataStore.getCurrentCompany();
+                
+                container.innerHTML = '';
+                
+                // Add admin card
+                const adminCard = document.createElement('div');
+                adminCard.className = 'bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow';
+                adminCard.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-primary">admin_panel_settings</span>
+                            </div>
+                            <div>
+                                <h4 class="text-base font-bold text-[#0e121b] dark:text-white">${currentCompany.adminEmail}</h4>
+                                <p class="text-sm font-normal text-[#4e6797] dark:text-gray-400">${currentCompany.name}</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-semibold text-green-500 bg-green-500/10 px-3 py-1 rounded-full">Admin</span>
+                    </div>
+                    <div class="flex gap-3">
+                        <button class="flex-1 h-10 bg-transparent border-2 border-primary/20 text-primary text-sm font-bold rounded-full hover:bg-primary/5 active:scale-95 transition-all" disabled>
+                            Edit
+                        </button>
+                        <button class="flex-1 h-10 bg-transparent border-2 border-red-200 text-red-500 text-sm font-bold rounded-full hover:bg-red-50 active:scale-95 transition-all" disabled>
+                            Delete
+                        </button>
+                    </div>
+                `;
+                container.appendChild(adminCard);
+                
+                // Add other users
+                users.forEach(userEmail => {
+                    const userCard = document.createElement('div');
+                    userCard.className = 'bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow';
+                    userCard.innerHTML = `
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-blue-500">person</span>
+                                </div>
+                                <div>
+                                    <h4 class="text-base font-bold text-[#0e121b] dark:text-white">${userEmail}</h4>
+                                    <p class="text-sm font-normal text-[#4e6797] dark:text-gray-400">${currentCompany.name}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-semibold text-blue-500 bg-blue-500/10 px-3 py-1 rounded-full">User</span>
+                        </div>
+                        <div class="flex gap-3">
+                            <button class="flex-1 h-10 bg-transparent border-2 border-primary/20 text-primary text-sm font-bold rounded-full hover:bg-primary/5 active:scale-95 transition-all">
+                                Edit
+                            </button>
+                            <button class="delete-user-btn flex-1 h-10 bg-transparent border-2 border-red-200 text-red-500 text-sm font-bold rounded-full hover:bg-red-50 active:scale-95 transition-all" data-user-email="${userEmail}">
+                                Delete
+                            </button>
+                        </div>
+                    `;
+                    
+                    // Add delete event listener
+                    const deleteBtn = userCard.querySelector('.delete-user-btn');
+                    deleteBtn.addEventListener('click', () => this.deleteUser(userEmail, userCard));
+                    
+                    container.appendChild(userCard);
+                });
+            },
+            
+            calculateGrowthRate: function(companyId) {
+                const analyticsLog = DataStore.getAnalyticsLog(companyId);
+                if (analyticsLog.length < 2) {
+                    document.getElementById('admin-growth-rate').textContent = '0%';
+                    return;
+                }
+                
+                // Get last 7 days and previous 7 days
+                const last7Days = analyticsLog.slice(-7);
+                const prev7Days = analyticsLog.slice(-14, -7);
+                
+                // Calculate totals
+                const last7DaysTotal = last7Days.reduce((sum, day) => sum + day.totalJobs + day.totalApplications, 0);
+                const prev7DaysTotal = prev7Days.reduce((sum, day) => sum + day.totalJobs + day.totalApplications, 0);
+                
+                // Calculate growth rate
+                let growthRate = 0;
+                if (prev7DaysTotal > 0) {
+                    growthRate = ((last7DaysTotal - prev7DaysTotal) / prev7DaysTotal) * 100;
+                } else if (last7DaysTotal > 0) {
+                    growthRate = 100; // Infinite growth from 0
+                }
+                
+                document.getElementById('admin-growth-rate').textContent = `${growthRate.toFixed(1)}%`;
+            },
+            
+            approveJob: function(jobId, jobCard) {
+                DataStore.updateJobStatus(jobId, 'approved');
+                jobCard.remove();
+                UI.showToast('Job approved', 'success');
+                
+                // Update dashboard stats
+                this.loadDashboardData();
+            },
+            
+            rejectJob: function(jobId, jobCard) {
+                if (confirm('Are you sure you want to reject this job?')) {
+                    DataStore.updateJobStatus(jobId, 'rejected');
+                    jobCard.remove();
+                    UI.showToast('Job rejected', 'success');
+                    
+                    // Update dashboard stats
+                    this.loadDashboardData();
+                }
+            },
+            
+            approveApplication: function(applicationId, appCard) {
+                DataStore.updateApplicationStatus(applicationId, 'approved');
+                appCard.remove();
+                UI.showToast('Application approved', 'success');
+                
+                // Update dashboard stats
+                this.loadDashboardData();
+            },
+            
+            rejectApplication: function(applicationId, appCard) {
+                if (confirm('Are you sure you want to reject this application?')) {
+                    DataStore.updateApplicationStatus(applicationId, 'rejected');
+                    appCard.remove();
+                    UI.showToast('Application rejected', 'success');
+                    
+                    // Update dashboard stats
+                    this.loadDashboardData();
+                }
+            },
+            
+            addUser: function() {
+                const email = prompt('Enter email for new user:');
+                if (!email) return;
+                
+                // Validate email format
+                if (!email.includes('@') || !email.includes('.')) {
+                    alert('Please enter a valid email address');
+                    return;
+                }
+                
+                const currentCompany = DataStore.getCurrentCompany();
+                if (!currentCompany) return;
+                
+                DataStore.addCompanyUser(currentCompany.companyId, email);
+                UI.showToast(`User ${email} added`, 'success');
+                
+                // Refresh user list
+                this.loadDashboardData();
+            },
+            
+            deleteUser: function(userEmail, userCard) {
+                if (confirm(`Delete user ${userEmail}?`)) {
+                    const currentCompany = DataStore.getCurrentCompany();
+                    if (!currentCompany) return;
+                    
+                    const key = `users_${currentCompany.companyId}`;
+                    let users = JSON.parse(localStorage.getItem(key)) || [];
+                    users = users.filter(email => email !== userEmail);
+                    localStorage.setItem(key, JSON.stringify(users));
+                    
+                    userCard.remove();
+                    UI.showToast(`User ${userEmail} deleted`, 'success');
+                    
+                    // Update dashboard stats
+                    this.loadDashboardData();
+                }
+            }
+        };
+
+        // ===== SLIDE-OVER MENU FUNCTIONALITY =====
+        const SlideOver = {
+            init: function() {
+                // Close buttons
+                document.getElementById('slide-close-menu').addEventListener('click', () => this.close());
+                document.getElementById('slide-overlay').addEventListener('click', () => this.close());
+                
+                // Logout button
+                document.getElementById('slide-logout-btn').addEventListener('click', () => this.logout());
+            },
+            
+            open: function() {
+                document.getElementById('slide-panel').classList.add('active');
+                document.getElementById('slide-overlay').classList.add('active');
+                
+                // Update user info
+                UI.updateSlideOverUser();
+            },
+            
+            close: function() {
+                document.getElementById('slide-panel').classList.remove('active');
+                document.getElementById('slide-overlay').classList.remove('active');
+            },
+            
+            logout: function() {
+                const currentCompany = DataStore.getCurrentCompany();
+                const currentUser = DataStore.getCurrentUser();
+                
+                if (currentCompany) {
+                    DataStore.clearCurrentCompany();
+                    UI.showToast('Company admin signed out', 'success');
+                }
+                
+                if (currentUser) {
+                    DataStore.clearCurrentUser();
+                    UI.showToast('User signed out', 'success');
+                }
+                
+                this.close();
+                Navigation.updateAuthUI();
+                
+                // If on admin screen, switch to home
+                if (Navigation.screens.admin.classList.contains('active')) {
+                    Navigation.switchScreen('home');
+                }
+            }
+        };
+
+        // ===== INITIALIZATION =====
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize data store with sample data for testing
+            DataStore.initializeSampleData();
+            
+            // Initialize modules
+            Home.init();
+            Jobs.init();
+            Admin.init();
+            SlideOver.init();
+            
+            // Set up navigation event listeners
+            document.getElementById('nav-home').addEventListener('click', () => Navigation.switchScreen('home'));
+
+            document.getElementById('nav-jobs').addEventListener('click', () => {
+                const currentUser = DataStore.getCurrentUser();
+                const currentCompany = DataStore.getCurrentCompany();
+                
+                if (!currentUser && !currentCompany) {
+                    // Not authenticated - switch to home and show auth gate
+                    Navigation.switchScreen('home');
+                    const homeAuthGate = document.getElementById('home-auth-gate');
+                    const homeAuthenticated = document.getElementById('home-authenticated');
+                    if (homeAuthGate) homeAuthGate.classList.remove('hidden');
+                    if (homeAuthenticated) homeAuthenticated.classList.add('hidden');
+                    UI.showToast('Please sign in to browse jobs', 'error');
+                } else {
+                    Navigation.switchScreen('jobs');
+                }
+            });
+
+            document.getElementById('nav-admin').addEventListener('click', () => {
+                const currentCompany = DataStore.getCurrentCompany();
+                
+                if (currentCompany) {
+                    Navigation.switchScreen('admin');
+                } else {
+                    Navigation.switchScreen('admin');
+                    UI.showToast('Company admin access required', 'error');
+                }
+            });
+            
+            // Initialize with home screen
+            Navigation.updateAuthUI();
+            UI.updateSlideOverUser();
+            
+            // Display welcome message if first time
+            if (localStorage.length === 0) {
+                setTimeout(() => {
+                    UI.showToast('Welcome to Local Job Board! Start by creating an account.', 'success');
+                }, 1000);
+            }
+        });
+    </script>
+
+<script>
+/* ===============================
+   AUTH STATE MANAGEMENT
+================================ */
+
+const screens = {
+  home: document.getElementById("home-screen"),
+  jobs: document.getElementById("jobs-screen"),
+  admin: document.getElementById("admin-screen")
+};
+
+function hideAllScreens() {
+  Object.values(screens).forEach(s => s.classList.remove("active"));
+}
+
+function showScreen(screen) {
+  hideAllScreens();
+  screen.classList.add("active");
+}
+
+/* ===============================
+   USER AUTH
+================================ */
+
+function getCurrentUser() {
+  return JSON.parse(localStorage.getItem("currentUser"));
+}
+
+function setCurrentUser(user) {
+  localStorage.setItem("currentUser", JSON.stringify(user));
+}
+
+function logoutUser() {
+  localStorage.removeItem("currentUser");
+  location.reload();
+}
+
+/* ===============================
+   ADMIN AUTH
+================================ */
+
+function getCurrentAdmin() {
+  return JSON.parse(localStorage.getItem("currentAdmin"));
+}
+
+function setCurrentAdmin(admin) {
+  localStorage.setItem("currentAdmin", JSON.stringify(admin));
+}
+
+function logoutAdmin() {
+  localStorage.removeItem("currentAdmin");
+  location.reload();
+}
+
+/* ===============================
+   INITIAL BOOT CHECK
+================================ */
+
+document.addEventListener("DOMContentLoaded", () => {
+  const user = getCurrentUser();
+  const admin = getCurrentAdmin();
+
+  if (admin) {
+    showScreen(screens.admin);
+    document.getElementById("admin-gate").classList.add("hidden");
+    document.getElementById("admin-content").classList.remove("hidden");
+    return;
+  }
+
+  if (user) {
+    showScreen(screens.home);
+    document.getElementById("home-auth-gate").classList.add("hidden");
+    document.getElementById("home-authenticated").classList.remove("hidden");
+    document.getElementById("home-welcome").textContent =
+      `Welcome back, ${user.name}`;
+    return;
+  }
+
+  // NO AUTH — FORCE SIGN IN
+  showScreen(screens.home);
+  document.getElementById("home-auth-gate").classList.remove("hidden");
+  document.getElementById("home-authenticated").classList.add("hidden");
+});
+
+/* ===============================
+   SIGN IN / SIGN UP
+================================ */
+
+document.getElementById("signin-submit").onclick = () => {
+  const email = signinEmail.value.trim();
+  const password = signinPassword.value.trim();
+
+  if (!email || !password) {
+    signinError.classList.remove("hidden");
+    return;
+  }
+
+  setCurrentUser({ name: email.split("@")[0], email });
+  location.reload();
+};
+
+document.getElementById("signup-submit").onclick = () => {
+  const name = signupName.value.trim();
+  const email = signupEmail.value.trim();
+  const password = signupPassword.value.trim();
+
+  if (!name || !email || !password) {
+    signupError.classList.remove("hidden");
+    return;
+  }
+
+  setCurrentUser({ name, email });
+  location.reload();
+};
+
+/* ===============================
+   ADMIN SIGN IN / SIGN UP
+================================ */
+
+document.getElementById("admin-signin-submit").onclick = () => {
+  const email = adminSigninEmail.value.trim();
+  const companyId = adminSigninCompanyid.value.trim();
+  const password = adminSigninPassword.value.trim();
+
+  if (!email || !companyId || !password) {
+    adminSigninError.classList.remove("hidden");
+    return;
+  }
+
+  setCurrentAdmin({ email, companyId });
+  location.reload();
+};
+
+document.getElementById("admin-signup-submit").onclick = () => {
+  const company = adminSignupCompany.value.trim();
+  const email = adminSignupEmail.value.trim();
+  const password = adminSignupPassword.value.trim();
+
+  if (!company || !email || !password) {
+    adminSignupError.classList.remove("hidden");
+    return;
+  }
+
+  const companyId = "CMP-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+  alert("Your Company ID: " + companyId);
+
+  setCurrentAdmin({ company, email, companyId });
+  location.reload();
+};
+
+/* ===============================
+   LOGOUT
+================================ */
+
+document.getElementById("slide-logout-btn").onclick = () => {
+  logoutUser();
+  logoutAdmin();
+};
+
+
+window.addEventListener("pageshow", () => {
+  const user = getCurrentUser();
+  const admin = getCurrentAdmin();
+
+  if (!user && !admin) {
+    hideAllScreens();
+    screens.home.classList.add("active");
+
+    document.getElementById("home-auth-gate").classList.remove("hidden");
+    document.getElementById("home-authenticated").classList.add("hidden");
+  }
+});
+
+localStorage.removeItem("currentUser");
+localStorage.removeItem("currentAdmin");
+
+</script>
+
+
+</body>
+</html>
